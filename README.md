@@ -58,7 +58,8 @@ Letters work in either case. Arrow keys adjust raise entry by one chip. Rejected
 Blinds stay fixed and rake is off. Busted bots rebuy to preserve the selected seat count. Top-ups and withdrawals are logged separately from completed-hand profit. Quitting mid-hand records decisions already made but does not count the unfinished hand as completed profit; restarting starts a new cash session.
 
 ```sh
-openfelt --seats 6 --small-blind 1 --big-blind 2 --opponents fundamentals
+openfelt --seats 2 --opponents adaptive
+openfelt --seats 6 --small-blind 1 --big-blind 2 --opponents cfr
 openfelt --opponents recreational --aggression 0.6 --bluff-rate 0.08 --mistake-rate 0.15
 openfelt --opponent-style loose --opponent-difficulty practiced
 openfelt --coaching off
@@ -71,6 +72,8 @@ openfelt --stats
 ```
 
 The four drill topics each draw three questions from a larger local set, explain every answer, accept listed defensible alternatives, and persist attempts and accepted answers separately from ordinary hand/concept exposure. A recommendation appears after at least two completed sets, after three local "reconsider" assessments of the same supported concept, or from a bookmarked decision whose saved concept maps to a drill. One uncertain decision is not treated as a weakness. These exercises teach reviewed categorical rules rather than universal strategy.
+
+`adaptive` (default) and `cfr` use a locally trained self-play **MCCFR+ Hold'em blueprint** (`src/trainer/cfr.rs`, retrainable via `poker-train --cfr-iterations ...`). `cfr` plays the full blueprint strategy across all streets, while `adaptive` smoothly scales from Level 1 (`Relaxed`) to Level 10 (`CFR Master`) using your decision quality and variance-clamped hand results, persisting your level in `progress.json` without ever inspecting hidden cards or rigging deals.
 
 `fundamentals`, `recreational`, and `competent` remain **heuristic profiles**, not independently rated skill levels or GTO opponents. `--opponent-style tight|balanced|loose` changes range width and bluff/call tendencies, while `--opponent-difficulty beginner|practiced` changes decision consistency independently. Ranges account for position and prior raises; postflop policy recognizes made hands and basic flush/open-ended draws and varies sizing. Opponents receive only their own cards and public data with separate random generators. Behavioral fixtures verify reproducibility and legal completion, but no claim of human-equivalent skill is made.
 
