@@ -88,6 +88,8 @@ pub struct Progress {
     pub drills: BTreeMap<String, DrillProgress>,
     /// Local heuristic assessments. Exposure alone is not treated as a weakness.
     pub review_patterns: BTreeMap<String, ReviewPattern>,
+    /// Persisted adaptive skill rating for self-play CFR opponents.
+    pub adaptive: super::adaptive::AdaptiveState,
 }
 impl Progress {
     pub fn note_review(&mut self, concept: &str, assessment: &str) {

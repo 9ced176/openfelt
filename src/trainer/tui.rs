@@ -217,8 +217,9 @@ pub fn run(
 ) -> Result<(), Box<dyn std::error::Error>> {
     let progress = store.progress()?;
     let cloud_enabled = selected_provider(settings.coaching).is_some();
+    let adaptive_skill = progress.adaptive.skill;
     let mut ui = Ui {
-        session: Session::new(settings)?,
+        session: Session::new_with_adaptive_skill(settings, adaptive_skill)?,
         input: Input::Play,
         feedback: None,
         baseline_feedback: None,
@@ -471,13 +472,26 @@ pub fn run(
                 KeyCode::Right if editor.field == 4 => {
                     editor.draft.seats = (editor.draft.seats + 1).min(9)
                 }
-                KeyCode::Left | KeyCode::Right if editor.field == 5 => {
+                KeyCode::Left if editor.field == 5 => {
                     editor.draft.opponents.profile = match editor.draft.opponents.profile {
+                        super::policy::Profile::Adaptive => super::policy::Profile::Competent,
+                        super::policy::Profile::Cfr => super::policy::Profile::Adaptive,
+                        super::policy::Profile::Fundamentals => super::policy::Profile::Cfr,
+                        super::policy::Profile::Recreational => {
+                            super::policy::Profile::Fundamentals
+                        }
+                        super::policy::Profile::Competent => super::policy::Profile::Recreational,
+                    }
+                }
+                KeyCode::Right if editor.field == 5 => {
+                    editor.draft.opponents.profile = match editor.draft.opponents.profile {
+                        super::policy::Profile::Adaptive => super::policy::Profile::Cfr,
+                        super::policy::Profile::Cfr => super::policy::Profile::Fundamentals,
                         super::policy::Profile::Fundamentals => {
                             super::policy::Profile::Recreational
                         }
                         super::policy::Profile::Recreational => super::policy::Profile::Competent,
-                        super::policy::Profile::Competent => super::policy::Profile::Fundamentals,
+                        super::policy::Profile::Competent => super::policy::Profile::Adaptive,
                     }
                 }
                 KeyCode::Left | KeyCode::Right | KeyCode::Enter if editor.field == 6 => {
@@ -877,8 +891,27 @@ pub fn run(
                     ui.progress.decisions += 1;
                     ui.progress.note_review(&f.concept, &f.assessment);
                     *ui.progress.concepts.entry(f.concept.clone()).or_default() += 1;
+                    let adaptive_change = ui.progress.adaptive.record_decision(
+                        &decision.observation,
+                        decision.accepted_action,
+                        &f.assessment,
+                        super::cfr::CfrBlueprint::embedded(),
+                    );
+                    ui.session.set_adaptive_skill(ui.progress.adaptive.skill);
                     if let Err(e) = store.decision(&decision, &f) {
                         ui.status = e;
+                    } else if let Some(change) = adaptive_change.filter(|_| {
+                        ui.session.settings.opponents.profile == super::policy::Profile::Adaptive
+                    }) {
+                        let direction = if change.to > change.from {
+                            "stepped up"
+                        } else {
+                            "eased"
+                        };
+                        ui.status = format!(
+                            "Adaptive bot {direction} to {} · Enter continues · ? details",
+                            ui.progress.adaptive.summary()
+                        );
                     } else {
                         ui.status =
                             "Decision accepted · hand paused · Enter continues · ? details".into();
@@ -933,8 +966,10 @@ fn apply_saved_settings(
         && ui.session.settings.cloud.model == settings.cloud.model;
     let was_solver_enabled = ui.session.settings.solver_feedback;
     if reset_session {
-        ui.session = Session::new(settings)?;
+        ui.session = Session::new_with_adaptive_skill(settings, ui.progress.adaptive.skill)?;
     } else {
+        ui.session
+            .sync_opponents(settings.opponents.clone(), ui.progress.adaptive.skill);
         ui.session.settings = settings;
     }
     ui.cloud_enabled = selected_provider(ui.session.settings.coaching).is_some();
@@ -1213,10 +1248,33 @@ impl Ui {
     }
     fn save_progress(&mut self, store: &Store) {
         let hands = self.session.completed_hands;
-        self.progress.hands += hands - self.accounted_hands;
+        let new_hands = hands.saturating_sub(self.accounted_hands);
+        let profit_delta = self.session.session_profit - self.accounted_profit;
+        self.progress.hands += new_hands;
         self.accounted_hands = hands;
-        self.progress.profit_chips += self.session.session_profit - self.accounted_profit;
+        self.progress.profit_chips += profit_delta;
         self.accounted_profit = self.session.session_profit;
+        if new_hands > 0 {
+            let change = self
+                .progress
+                .adaptive
+                .record_hand_result(profit_delta, self.session.settings.big_blind);
+            self.session
+                .set_adaptive_skill(self.progress.adaptive.skill);
+            if let Some(change) = change.filter(|_| {
+                self.session.settings.opponents.profile == super::policy::Profile::Adaptive
+            }) {
+                let direction = if change.to > change.from {
+                    "stepped up"
+                } else {
+                    "eased"
+                };
+                self.status = format!(
+                    "Adaptive bot {direction} to {}",
+                    self.progress.adaptive.summary()
+                );
+            }
+        }
         // Writing only changed content avoids constant disk activity from the render loop.
         let state = serde_json::to_vec(&self.progress).unwrap_or_default();
         if state != self.saved_progress {
@@ -1335,7 +1393,7 @@ fn settings_help(field: usize) -> (&'static str, &'static str) {
         2 => ("API key", "Type or paste a provider key for optional cloud coaching. Ctrl-V changes visibility and Ctrl-X confirms forgetting a saved key. Help never displays the key. A new key is stored only when you save."),
         3 => ("Session limit", "Maximum optional cloud coaching requests in one session. Left/Right adjusts the limit; it does not affect local solver calculations. Save to apply."),
         4 => ("Table", "Choose 2–9 seats with Left/Right. Blinds are shown here and can be changed with CLI flags. Save to apply the seat count to a new session."),
-        5 => ("Opponents", "Choose a heuristic opponent profile with Left/Right. These bots do not use the solver. Save to apply."),
+        5 => ("Opponents", "Choose Adaptive (self-play CFR matched to your skill level 1–10), CFR (full self-play blueprint), or a heuristic profile (Fundamentals, Recreational, Competent) with Left/Right. Bots only ever see their own cards and public table state. Save to apply."),
         6 => ("Solver feedback", "Turn on local solver feedback for eligible heads-up river decisions. Existing coaching remains available in the expanded ? review. Unsupported decisions keep their coaching explanation. Off restores that explanation. Save to apply; no key or cloud request is needed for solver work."),
         7 => ("Practice pace", "Learn pauses after each accepted decision to show feedback. Play continues the hand immediately and saves decision review for the hand end. Left/Right or Enter switches the pace; save to apply. Cloud requests never hold the table."),
         8 => ("Test key", "Press Enter twice to make one explicit, potentially billable provider test request. This does not turn on solver feedback or save settings."),
@@ -1565,7 +1623,14 @@ fn draw(frame: &mut ratatui::Frame, ui: &Ui) {
                 "Table          {} seats · {}/{} blinds",
                 editor.draft.seats, editor.draft.small_blind, editor.draft.big_blind
             ),
-            format!("Opponents      {:?}", editor.draft.opponents.profile),
+            format!(
+                "Opponents      {}",
+                if editor.draft.opponents.profile == super::policy::Profile::Adaptive {
+                    format!("Adaptive · CFR · {}", ui.progress.adaptive.summary())
+                } else {
+                    editor.draft.opponents.profile.label().into()
+                }
+            ),
             format!(
                 "Solver feedback  {} [←/→/Enter] · local HU river only",
                 if editor.draft.solver_feedback {
@@ -1623,7 +1688,7 @@ fn draw(frame: &mut ratatui::Frame, ui: &Ui) {
     let p = ui.session.view();
     let bb = f64::from(ui.session.settings.big_blind);
     let (title, body) = if ui.help {
-        (" HOW TO PLAY ","F folds · C checks or calls · R opens bet/raise TO entry in chips.\nEnter submits an amount; arrows adjust by one chip. A asks for all-in confirmation.\nLearn pauses after each decision: Enter continues, ? expands teaching. Play continues to hand end.\nBetween hands: R or V reviews saved decisions; B tops up; W withdraws; Enter deals.\nIn replay: arrows browse; B bookmarks; O shows outcome; Esc returns.\nRun openfelt --drill <topic> for a short offline practice set.\nG opens local river solver practice; Esc returns to the table.\nS opens settings. A saved cloud provider stays selected across launches; Local or Off stops requests.\nBetween hands, Updates can check for a release; it never installs by itself.\nBots use reviewed heuristic ranges, style, and difficulty—not solver strategies.\nSettings and private learning history live in your local OpenFelt data folder.\nQ quits at any time. No timer acts for you.".into())
+        (" HOW TO PLAY ","F folds · C checks or calls · R opens bet/raise TO entry in chips.\nEnter submits an amount; arrows adjust by one chip. A asks for all-in confirmation.\nLearn pauses after each decision: Enter continues, ? expands teaching. Play continues to hand end.\nBetween hands: R or V reviews saved decisions; B tops up; W withdraws; Enter deals.\nIn replay: arrows browse; B bookmarks; O shows outcome; Esc returns.\nRun openfelt --drill <topic> for a short offline practice set.\nG opens local river solver practice; Esc returns to the table.\nS opens settings. A saved cloud provider stays selected across launches; Local or Off stops requests.\nBetween hands, Updates can check for a release; it never installs by itself.\nAdaptive and CFR bots use a local self-play CFR Hold'em blueprint; Adaptive matches your level (Lv 1–10) without ever peeking at hidden cards.\nSettings and private learning history live in your local OpenFelt data folder.\nQ quits at any time. No timer acts for you.".into())
     } else if matches!(ui.input, Input::AllIn) {
         (
             " CONFIRM ALL-IN ",
@@ -1677,7 +1742,13 @@ fn draw(frame: &mut ratatui::Frame, ui: &Ui) {
             .as_ref()
             .map(|note| format!("\n{note}"))
             .unwrap_or_default();
-        (" HAND COMPLETE ",format!("{}\nSession profit: {:+} chips (excludes top-ups and withdrawals).\nProgress: {} completed hands · {} decisions reviewed.\nR or V review decisions and mistakes · Enter next hand · B top up · W withdraw{practice}",ui.session.result_summary().unwrap_or_else(|| "Hand settled".into()),ui.session.session_profit,ui.progress.hands,ui.progress.decisions))
+        let adaptive_line =
+            if ui.session.settings.opponents.profile == super::policy::Profile::Adaptive {
+                format!(" · Adaptive {}", ui.progress.adaptive.summary())
+            } else {
+                String::new()
+            };
+        (" HAND COMPLETE ",format!("{}\nSession profit: {:+} chips (excludes top-ups and withdrawals).\nProgress: {} completed hands · {} decisions reviewed{adaptive_line}.\nR or V review decisions and mistakes · Enter next hand · B top up · W withdraw{practice}",ui.session.result_summary().unwrap_or_else(|| "Hand settled".into()),ui.session.session_profit,ui.progress.hands,ui.progress.decisions))
     } else if p.to_act == Some(hero()) {
         (
             " YOUR NEXT DECISION ",
@@ -1747,7 +1818,15 @@ fn draw(frame: &mut ratatui::Frame, ui: &Ui) {
         }),
         ui.session.settings.coaching == CoachingMode::Off,
     );
-    let active_coaching = active_coaching_label(ui);
+    let active_coaching = match ui.session.settings.opponents.profile {
+        super::policy::Profile::Adaptive => format!(
+            "{} · Adaptive Lv {}/10",
+            active_coaching_label(ui),
+            ui.progress.adaptive.level()
+        ),
+        super::policy::Profile::Cfr => format!("{} · CFR bots", active_coaching_label(ui)),
+        _ => active_coaching_label(ui),
+    };
     super::table_ui::render(
         frame,
         &super::table_ui::TableRenderState {

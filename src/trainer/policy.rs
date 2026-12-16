@@ -1,4 +1,10 @@
-//! Heuristic opponents use only their own observation and an independent RNG.
+//! Opponents use only their own observation and an independent RNG.
+//! Supports self-play CFR (full-strength or skill-adaptive) as well as heuristic profiles.
+use super::adaptive::shape_cfr_strategy;
+use super::cfr::{
+    apply_multiway_adjustment, concrete_actions, observation_to_infoset, sample_action,
+    CfrBlueprint,
+};
 use super::facts::Observation;
 use crate::game::{
     actions::Action,
@@ -11,9 +17,26 @@ use serde::{Deserialize, Serialize};
 #[serde(rename_all = "snake_case")]
 pub enum Profile {
     #[default]
+    Adaptive,
+    Cfr,
     Fundamentals,
     Recreational,
     Competent,
+}
+impl Profile {
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Adaptive => "Adaptive (CFR · matches your level)",
+            Self::Cfr => "CFR (self-play blueprint)",
+            Self::Fundamentals => "Fundamentals (heuristic)",
+            Self::Recreational => "Recreational (heuristic)",
+            Self::Competent => "Competent (heuristic)",
+        }
+    }
+
+    pub fn uses_cfr(self) -> bool {
+        matches!(self, Self::Adaptive | Self::Cfr)
+    }
 }
 /// Personality controls tendencies; difficulty controls how consistently reviewed rules are used.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, clap::ValueEnum, Default)]
@@ -44,7 +67,7 @@ pub struct PolicySettings {
 impl Default for PolicySettings {
     fn default() -> Self {
         Self {
-            profile: Profile::Fundamentals,
+            profile: Profile::Adaptive,
             style: Style::Balanced,
             difficulty: Difficulty::Practiced,
             aggression: 0.55,
@@ -56,15 +79,54 @@ impl Default for PolicySettings {
 pub struct Opponent {
     rng: StdRng,
     settings: PolicySettings,
+    adaptive_skill: f64,
 }
 impl Opponent {
     pub fn new(seed: u64, settings: PolicySettings) -> Self {
+        Self::new_with_adaptive_skill(
+            seed,
+            settings,
+            super::adaptive::AdaptiveState::default().skill,
+        )
+    }
+    pub fn new_with_adaptive_skill(
+        seed: u64,
+        settings: PolicySettings,
+        adaptive_skill: f64,
+    ) -> Self {
         Self {
             rng: StdRng::seed_from_u64(seed),
             settings,
+            adaptive_skill: adaptive_skill.clamp(0.0, 1.0),
         }
     }
+    pub fn set_adaptive_skill(&mut self, skill: f64) {
+        self.adaptive_skill = skill.clamp(0.0, 1.0);
+    }
+    pub fn set_settings(&mut self, settings: PolicySettings) {
+        self.settings = settings;
+    }
     pub fn choose(&mut self, o: &Observation) -> Action {
+        if self.settings.profile.uses_cfr() {
+            return self.choose_cfr(o);
+        }
+        self.choose_heuristic(o)
+    }
+    fn choose_cfr(&mut self, o: &Observation) -> Action {
+        let blueprint = CfrBlueprint::embedded();
+        let (key, active_count) = observation_to_infoset(o);
+        let mut probs = blueprint.strategy(key);
+        apply_multiway_adjustment(&mut probs, key, active_count);
+        let effective_skill = match self.settings.profile {
+            Profile::Cfr => 1.0,
+            Profile::Adaptive => self.adaptive_skill,
+            _ => 1.0,
+        };
+        let shaped = shape_cfr_strategy(probs, key, effective_skill, self.settings.style);
+        let concrete = concrete_actions(o);
+        sample_action(shaped, &concrete, &mut self.rng)
+    }
+    fn choose_heuristic(&mut self, o: &Observation) -> Action {
         let a = o.hole_cards[0];
         let b = o.hole_cards[1];
         let high = (a.rank as u8).max(b.rank as u8);
@@ -144,7 +206,7 @@ impl Opponent {
         let price_limit: u32 = match self.settings.profile {
             Profile::Fundamentals => 4,
             Profile::Recreational => 10,
-            Profile::Competent => 3,
+            Profile::Competent | Profile::Adaptive | Profile::Cfr => 3,
         };
         let style_price = match self.settings.style {
             Style::Tight => price_limit.saturating_sub(1),
@@ -180,9 +242,10 @@ fn preflop_range(
 /// Documents what the reviewed fixtures do and do not claim.
 pub fn behavior_limitations() -> &'static [&'static str] {
     &[
-        "Opening ranges change with position, prior raises, and style. They are hand-authored heuristics, not solver charts, and they have not been calibrated against recorded human play.",
-        "Difficulty changes how often a reviewed rule is ignored. Style changes range width and bluff tendency. Neither label is a measured skill rating.",
-        "Postflop continuation looks for a pair or a four-card flush or straight draw using that opponent's own cards and the public board. Hidden cards and future deck order are not inputs.",
+        "Adaptive and CFR profiles use an abstracted self-play MCCFR+ Hold'em blueprint trained locally; they are stronger than simple rules but are not full pro-level real-time GTO solvers.",
+        "Heuristic profiles (Fundamentals, Recreational, Competent) use hand-authored ranges that have not been calibrated against recorded human play.",
+        "Difficulty changes how often a reviewed heuristic rule is ignored. Style changes range width and bluff tendency. Neither label is a measured skill rating.",
+        "Every opponent uses only its own hole cards and public table state; hidden cards and future deck order are never inputs.",
     ]
 }
 
