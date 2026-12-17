@@ -136,11 +136,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     if args.stats {
         let p = store.progress()?;
         println!(
-            "OpenFelt data: {}\n{} hands · {} decisions · {:+} completed-hand chips",
+            "OpenFelt data: {}\n{} hands · {} decisions · {:+} completed-hand chips\nAdaptive bot: {} ({} tracked decisions · {} tracked hands)",
             store.root.display(),
             p.hands,
             p.decisions,
-            p.profit_chips
+            p.profit_chips,
+            p.adaptive.summary(),
+            p.adaptive.tracked_decisions,
+            p.adaptive.tracked_hands
         );
         for (topic, d) in &p.drills {
             println!(

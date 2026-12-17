@@ -1,4 +1,6 @@
 //! OpenFelt's local controller. Engine, policy and coaching have separate contracts.
+pub mod adaptive;
+pub mod cfr;
 pub mod coaching;
 pub mod drills;
 pub mod evaluation;
@@ -79,6 +81,12 @@ impl Session {
         (!payouts.is_empty()).then(|| payouts.join(" · "))
     }
     pub fn new(settings: Settings) -> Result<Self, String> {
+        Self::new_with_adaptive_skill(settings, adaptive::AdaptiveState::default().skill)
+    }
+    pub fn new_with_adaptive_skill(
+        settings: Settings,
+        adaptive_skill: f64,
+    ) -> Result<Self, String> {
         settings.validate()?;
         let table = TableSize::new(settings.seats).map_err(|e| e.to_string())?;
         let chips = settings.big_blind * 100;
@@ -94,7 +102,13 @@ impl Session {
         .map_err(|e| e.to_string())?;
         let bots = table
             .seats()
-            .map(|_| Opponent::new(rand::random(), settings.opponents.clone()))
+            .map(|_| {
+                Opponent::new_with_adaptive_skill(
+                    rand::random(),
+                    settings.opponents.clone(),
+                    adaptive_skill,
+                )
+            })
             .collect();
         let session_id = format!("{:032x}", rand::random::<u128>());
         Ok(Self {
@@ -113,6 +127,17 @@ impl Session {
             replay_decisions: Vec::new(),
             replay_ready: Vec::new(),
         })
+    }
+    pub fn set_adaptive_skill(&mut self, skill: f64) {
+        for bot in &mut self.bots {
+            bot.set_adaptive_skill(skill);
+        }
+    }
+    pub fn sync_opponents(&mut self, opponents: policy::PolicySettings, adaptive_skill: f64) {
+        for bot in &mut self.bots {
+            bot.set_settings(opponents.clone());
+            bot.set_adaptive_skill(adaptive_skill);
+        }
     }
     /// Deterministic construction for evaluation scenarios only.
     pub fn new_seeded_for_evaluation(settings: Settings, seed: u64) -> Result<Self, String> {

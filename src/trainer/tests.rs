@@ -199,6 +199,8 @@ fn side_pot_fact_includes_folded_money_but_not_ineligible_layers() {
 fn long_cash_sessions_conserve_chips_except_recorded_cash_flows() {
     for seats in [2, 6, 9] {
         for profile in [
+            policy::Profile::Adaptive,
+            policy::Profile::Cfr,
             policy::Profile::Fundamentals,
             policy::Profile::Recreational,
             policy::Profile::Competent,
@@ -321,6 +323,7 @@ fn style_and_difficulty_have_seeded_observable_behavior() {
     o.legal.can_fold = true;
     o.legal.call_amount = Some(2);
     let base = policy::PolicySettings {
+        profile: policy::Profile::Fundamentals,
         aggression: 0.0,
         bluff_rate: 0.0,
         mistake_rate: 0.0,
@@ -364,6 +367,108 @@ fn style_and_difficulty_have_seeded_observable_behavior() {
     assert!(policy::behavior_limitations()
         .iter()
         .any(|note| note.contains("measured skill rating")));
+}
+#[test]
+fn cfr_and_adaptive_profiles_are_reproducible_and_outplay_recreational_heuristic() {
+    use crate::game::{
+        command::SeatCommand,
+        multiway::{MultiwayHand, MultiwayPhase},
+        seat::{SeatId, TableSize},
+    };
+    use crate::protocol::{project_hand, HandId, ProjectionAudience};
+
+    let d = sample_decision();
+    for profile in [policy::Profile::Adaptive, policy::Profile::Cfr] {
+        let settings = policy::PolicySettings {
+            profile,
+            ..Default::default()
+        };
+        let mut a = Opponent::new_with_adaptive_skill(0xC0DE_1234, settings.clone(), 0.65);
+        let mut b = Opponent::new_with_adaptive_skill(0xC0DE_1234, settings, 0.65);
+        for _ in 0..24 {
+            assert_eq!(a.choose(&d.observation), b.choose(&d.observation));
+        }
+    }
+
+    // Play 600 duplicate-style seeded heads-up hands (300 pairs with swapped seats)
+    // between our self-play CFR bot and OpenFelt's Recreational heuristic bot.
+    let table = TableSize::new(2).unwrap();
+    let s0 = SeatId::new(0).unwrap();
+    let s1 = SeatId::new(1).unwrap();
+    let mut cfr_net: i64 = 0;
+
+    for pair in 0..300u64 {
+        let deal_seed = 10_000 + pair;
+        for swap in [false, true] {
+            let (cfr_seat, rec_seat) = if swap { (s1, s0) } else { (s0, s1) };
+            let mut hand =
+                MultiwayHand::new_seeded_for_review(table, s0, &[(s0, 200), (s1, 200)], deal_seed)
+                    .unwrap();
+            let mut cfr_bot = Opponent::new(
+                deal_seed.wrapping_mul(31) ^ u64::from(swap),
+                policy::PolicySettings {
+                    profile: policy::Profile::Cfr,
+                    ..Default::default()
+                },
+            );
+            let mut rec_bot = Opponent::new(
+                deal_seed.wrapping_mul(97) ^ u64::from(swap),
+                policy::PolicySettings {
+                    profile: policy::Profile::Recreational,
+                    ..Default::default()
+                },
+            );
+            for _ in 0..200 {
+                if matches!(
+                    hand.phase,
+                    MultiwayPhase::Showdown | MultiwayPhase::HandComplete
+                ) {
+                    break;
+                }
+                let actor = hand.to_act.expect("live actor");
+                let projection =
+                    project_hand(&hand, HandId(pair + 1), ProjectionAudience::Player(actor))
+                        .unwrap();
+                let mut obs = Observation::from_projection(
+                    &projection,
+                    hand.action_history.len() as u64,
+                    hand.action_history
+                        .iter()
+                        .map(|a| (a.seat, a.action))
+                        .collect(),
+                )
+                .unwrap();
+                obs.public_history = hand
+                    .action_history
+                    .iter()
+                    .map(|r| facts::PublicAction {
+                        phase: r.phase,
+                        seat: r.seat,
+                        action: r.action,
+                        wager_after: r.wager_after,
+                    })
+                    .collect();
+                let action = if actor == cfr_seat {
+                    cfr_bot.choose(&obs)
+                } else {
+                    debug_assert_eq!(actor, rec_seat);
+                    rec_bot.choose(&obs)
+                };
+                hand.apply_command(SeatCommand::new(actor, action)).unwrap();
+            }
+            assert!(matches!(
+                hand.phase,
+                MultiwayPhase::Showdown | MultiwayPhase::HandComplete
+            ));
+            assert_eq!(hand.total_chips(), 400);
+            cfr_net += i64::from(hand.seat(cfr_seat).stack) - 200;
+        }
+    }
+
+    assert!(
+        cfr_net > 0,
+        "expected self-play CFR bot to beat Recreational heuristic over 600 duplicate hands, net={cfr_net} chips"
+    );
 }
 #[test]
 fn stored_settings_and_progress_roundtrip_without_secret_fields() {

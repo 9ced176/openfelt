@@ -147,7 +147,7 @@ pub fn render(frame: &mut Frame<'_>, state: &TableRenderState<'_>) {
         render_controls(frame, state, rows[2]);
     }
     let footer =
-        Layout::horizontal([Constraint::Percentage(35), Constraint::Percentage(65)]).split(rows[3]);
+        Layout::horizontal([Constraint::Percentage(58), Constraint::Percentage(42)]).split(rows[3]);
     frame.render_widget(
         Paragraph::new(Line::from(vec![
             Span::styled("● ", Style::default().fg(GREEN)),
