@@ -25,7 +25,7 @@ Copy this prompt into your assistant of choice.
 
 ```text
 Help me install OpenFelt from
-https://github.com/jdavies69/openfelt
+https://github.com/9ced176/openfelt
 Check my OS and architecture (macOS Apple silicon, Linux x86_64,
 or Windows x86_64). If a published stable release exists, prefer
 the official installer and verify its checksum before running it;
@@ -41,12 +41,12 @@ API keys to me. Without shell access, guide me step by step.
 
    macOS or Linux:
    ```sh
-   curl --proto '=https' --tlsv1.2 -LsSf https://github.com/jdavies69/openfelt/releases/latest/download/openfelt-installer.sh | sh
+   curl --proto '=https' --tlsv1.2 -LsSf https://github.com/9ced176/openfelt/releases/latest/download/openfelt-installer.sh | sh
    ```
 
    Windows PowerShell:
    ```powershell
-   irm https://github.com/jdavies69/openfelt/releases/latest/download/openfelt-installer.ps1 | iex
+   irm https://github.com/9ced176/openfelt/releases/latest/download/openfelt-installer.ps1 | iex
    ```
 
    Open a new terminal and run `openfelt` (installed to `~/.local/bin` or `%USERPROFILE%\.local\bin`). See [installation, upgrade, and checksum instructions](docs/openfelt/INSTALL.md).
@@ -54,7 +54,7 @@ API keys to me. Without shell access, guide me step by step.
 2. **From source** (works today with any current stable Rust toolchain):
 
    ```sh
-   git clone https://github.com/jdavies69/openfelt.git
+   git clone https://github.com/9ced176/openfelt.git
    cd openfelt
    cargo install --locked --path . --bin openfelt
    openfelt
