@@ -29,7 +29,7 @@ openfelt
 
 `openfelt --version` prints the installed release. The first launch opens local setup. No API key or paid request is required.
 
-On macOS, Terminal starts zsh and the installer records the directory in `.zshrc` and `.zshenv`. On Linux bash, it records the directory in the bash startup files that already exist, plus `.profile`. On Windows, the PowerShell installer adds the directory to the user `Path`. If automatic setup cannot edit those files, the installer prints the `source` command, or the directory to add by hand.
+For zsh on macOS, the installer uses `.zshrc` if it exists, otherwise `.zshenv` if it exists. It creates `.zshrc` if neither exists. Open a new Terminal window to load the change. For bash on Linux, the installer updates existing bash startup files and `.profile`. On Windows, the PowerShell installer adds the directory to the user `Path`. If automatic setup cannot edit those files, the installer prints the `source` command or the directory to add by hand.
 
 macOS may ask you to approve an unsigned downloaded binary the first time it runs. Linux cloud-key storage needs an available Secret Service session. Local play still works when that store is unavailable.
 
