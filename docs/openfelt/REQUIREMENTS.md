@@ -6,7 +6,7 @@ application's license to AGPL-3.0-or-later while preserving original MIT notices
 
 ## Public project and release scope
 
-- Use a public `jdavies69/openfelt` repository. Retain the upstream MIT license
+- Use a public `9ced176/openfelt` repository. Retain the upstream MIT license
   and copyright in LICENSE-MIT, and document project provenance. License new project code under
   AGPL-3.0-or-later with clear contributor terms. Do not imply project affiliation with the
   original author or redistribute third-party assets without checking their terms.

@@ -17,7 +17,7 @@ The combined program must be distributed in compliance with the AGPL.
 ## Obtaining and rebuilding the source
 
 The full maintained source is published at
-https://github.com/jdavies69/openfelt. For a binary release, use the matching
+https://github.com/9ced176/openfelt. For a binary release, use the matching
 release's `source.tar.gz` asset; it includes the vendored solver, lockfile,
 license notices, application source and build scripts. Git tags identify releases.
 

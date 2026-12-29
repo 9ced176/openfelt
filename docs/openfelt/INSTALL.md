@@ -9,13 +9,13 @@ These commands download the installer for the latest stable release, copy `openf
 macOS and Linux:
 
 ```sh
-curl --proto '=https' --tlsv1.2 -LsSf https://github.com/jdavies69/openfelt/releases/latest/download/openfelt-installer.sh | sh
+curl --proto '=https' --tlsv1.2 -LsSf https://github.com/9ced176/openfelt/releases/latest/download/openfelt-installer.sh | sh
 ```
 
 Windows PowerShell:
 
 ```powershell
-irm https://github.com/jdavies69/openfelt/releases/latest/download/openfelt-installer.ps1 | iex
+irm https://github.com/9ced176/openfelt/releases/latest/download/openfelt-installer.ps1 | iex
 ```
 
 The default directory is `~/.local/bin` on macOS and Linux, and `%USERPROFILE%\.local\bin` on Windows. Set `OPENFELT_HOME` before running the installer to use `$OPENFELT_HOME/bin` instead. These locations do not need an administrator account. If the directory cannot be created, the installer stops and leaves any existing copy alone.
@@ -35,9 +35,18 @@ macOS may ask you to approve an unsigned downloaded binary the first time it run
 
 Use a terminal of at least 80 columns by 30 rows.
 
+## Verify a download
+
+To check an installer before running it, save it from the [latest release](https://github.com/9ced176/openfelt/releases/latest) and compare its SHA-256 digest with the one GitHub lists for that asset. For a manual binary download, compare the archive with its matching `.sha256` file.
+
+- macOS or Linux: `shasum -a 256 openfelt-installer.sh`
+- Windows PowerShell: `Get-FileHash .\openfelt-installer.ps1 -Algorithm SHA256`
+
+If the digests differ, discard the file.
+
 ## Upgrade
 
-Between hands, press `S` and move to **Updates**. The row shows the installed version. Enter checks stable releases on `jdavies69/openfelt`. Prereleases and older versions are ignored. Checking does not download the app or install anything.
+Between hands, press `S` and move to **Updates**. The row shows the installed version. Enter checks stable releases on `9ced176/openfelt`. Prereleases and older versions are ignored. Checking does not download the app or install anything.
 
 When a newer release exists, Settings shows the version and the release-notes link. Enter again downloads that platform's `.tar.gz` archive and its published `.sha256` file, checks the checksum, and only then replaces the executable. Quit, open a new terminal, and run `openfelt --version`. The new binary should report the release you installed.
 
@@ -45,7 +54,7 @@ The check sends the installed version's user agent and downloads the release lis
 
 Settings replaces only a copy installed in `~/.local/bin` or under `$OPENFELT_HOME/bin` (a path ending in `.openfelt/bin`). Other copies stay where they are and Settings explains how to upgrade them:
 
-- Cargo: `cargo install --locked --git https://github.com/jdavies69/openfelt.git --bin openfelt`
+- Cargo: `cargo install --locked --git https://github.com/9ced176/openfelt.git --bin openfelt`
 - This repository: `cargo install --locked --path . --bin openfelt` after updating the checkout
 - A package manager: use that package manager
 
@@ -66,7 +75,7 @@ Removing the program does not remove personal data.
 With a current stable Rust toolchain:
 
 ```sh
-git clone https://github.com/jdavies69/openfelt.git
+git clone https://github.com/9ced176/openfelt.git
 cd openfelt
 cargo install --locked --path . --bin openfelt
 openfelt

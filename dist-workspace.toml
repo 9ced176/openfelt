@@ -3,7 +3,8 @@ members = ["cargo:."]
 
 # Config for 'dist'
 [dist]
-include = ["LICENSE", "LICENSE-MIT", "LICENSE-AGPL", "THIRD_PARTY_NOTICES.md"]
+# dist includes the LICENSE files automatically.
+include = ["THIRD_PARTY_NOTICES.md"]
 source-tarball = true
 # The preferred dist version to use in CI (Cargo.toml SemVer syntax)
 cargo-dist-version = "0.30.3"
@@ -27,6 +28,9 @@ hosting = "github"
 install-updater = false
 # Pull requests validate the release graph without publishing artifacts.
 pr-run-mode = "plan"
+
+[dist.github-custom-runners]
+aarch64-apple-darwin = "macos-15"
 
 [dist.binaries]
 aarch64-apple-darwin = ["openfelt"]

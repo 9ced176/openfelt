@@ -79,7 +79,7 @@ struct Args {
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let args = Args::parse();
     if args.license {
-        println!("OpenFelt combined application: AGPL-3.0-or-later.\nOriginal terminal-poker material: MIT; original copyright and license are preserved.\nFull terms: LICENSE, LICENSE-AGPL, LICENSE-MIT, THIRD_PARTY_NOTICES.md.\nCorresponding source: https://github.com/jdavies69/openfelt");
+        println!("OpenFelt combined application: AGPL-3.0-or-later.\nOriginal terminal-poker material: MIT; original copyright and license are preserved.\nFull terms: LICENSE, LICENSE-AGPL, LICENSE-MIT, THIRD_PARTY_NOTICES.md.\nCorresponding source: https://github.com/9ced176/openfelt");
         return Ok(());
     }
     if args.solver_practice || args.solver_scenario.is_some() {

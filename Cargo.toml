@@ -1,18 +1,22 @@
 [package]
-name = "terminal-poker"
-version = "1.0.1"
+name = "openfelt"
+version = "1.1.0"
 edition = "2021"
 description = "OpenFelt: local play-money Hold'em learning with optional bring-your-own-key coaching"
 license = "AGPL-3.0-or-later"
-repository = "https://github.com/jdavies69/openfelt"
+repository = "https://github.com/9ced176/openfelt"
 keywords = ["poker", "terminal", "tui", "game", "training"]
 categories = ["games", "command-line-utilities"]
-homepage = "https://github.com/jdavies69/openfelt"
+homepage = "https://github.com/9ced176/openfelt"
 publish = false
 default-run = "poker"
 
 [package.metadata.dist]
 dist = true
+
+# Keep the existing Rust imports and library API as the release takes the app name.
+[lib]
+name = "terminal_poker"
 
 # Both binaries use the same source - users can run `terminal-poker` or `poker`
 [[bin]]

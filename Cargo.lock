@@ -2002,6 +2002,37 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "384b8ab6d37215f3c5301a95a4accb5d64aa607f1fcb26a11b5303878451b4fe"
 
 [[package]]
+name = "openfelt"
+version = "1.1.0"
+dependencies = [
+ "argon2",
+ "clap",
+ "crossterm",
+ "ctrlc",
+ "dirs",
+ "flate2",
+ "image",
+ "keyring",
+ "postflop-solver",
+ "rand 0.8.5",
+ "ratatui",
+ "ratatui-image",
+ "rayon",
+ "reqwest",
+ "rustls",
+ "rustls-pemfile",
+ "security-framework 3.7.0",
+ "security-framework-sys",
+ "serde",
+ "serde_json",
+ "sha2",
+ "tachyonfx",
+ "tar",
+ "tokio",
+ "windows-sys 0.61.2",
+]
+
+[[package]]
 name = "option-ext"
 version = "0.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3254,37 +3285,6 @@ dependencies = [
  "parking_lot",
  "rustix 1.1.4",
  "signal-hook",
- "windows-sys 0.61.2",
-]
-
-[[package]]
-name = "terminal-poker"
-version = "1.0.1"
-dependencies = [
- "argon2",
- "clap",
- "crossterm",
- "ctrlc",
- "dirs",
- "flate2",
- "image",
- "keyring",
- "postflop-solver",
- "rand 0.8.5",
- "ratatui",
- "ratatui-image",
- "rayon",
- "reqwest",
- "rustls",
- "rustls-pemfile",
- "security-framework 3.7.0",
- "security-framework-sys",
- "serde",
- "serde_json",
- "sha2",
- "tachyonfx",
- "tar",
- "tokio",
  "windows-sys 0.61.2",
 ]
 

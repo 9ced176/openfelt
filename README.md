@@ -37,7 +37,7 @@ API keys to me. Without shell access, guide me step by step.
 
 ## Install it yourself
 
-1. **From a published release** (no Rust toolchain needed, once a release tag is published):
+1. **[From the latest release](https://github.com/9ced176/openfelt/releases/latest)** (no Rust toolchain needed)
 
    macOS or Linux:
    ```sh

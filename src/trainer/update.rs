@@ -12,8 +12,7 @@ use std::{
 };
 use tar::Archive;
 
-pub const RELEASES_URL: &str =
-    "https://api.github.com/repos/jdavies69/openfelt/releases?per_page=20";
+pub const RELEASES_URL: &str = "https://api.github.com/repos/9ced176/openfelt/releases?per_page=20";
 const MAX_RELEASE_LIST: usize = 1_000_000;
 const MAX_ARCHIVE: usize = 64 * 1024 * 1024;
 const MAX_BINARY: usize = 64 * 1024 * 1024;
@@ -64,7 +63,7 @@ impl Origin {
     pub fn guidance(self) -> &'static str {
         match self {
             Self::Managed => "This install can be replaced from Settings.",
-            Self::Cargo => "This copy was installed with Cargo. Upgrade with: cargo install --locked --git https://github.com/jdavies69/openfelt.git --bin openfelt",
+            Self::Cargo => "This copy was installed with Cargo. Upgrade with: cargo install --locked --git https://github.com/9ced176/openfelt.git --bin openfelt",
             Self::Source => "This is a source build. Settings will not replace it. Use the release installer or: cargo install --locked --path . --bin openfelt",
             Self::Package => "This copy is managed by a package manager. Upgrade with that package manager or the release installer.",
             Self::Unsupported => "This path is not updated in place. Use the release installer documented in the README.",
@@ -680,7 +679,7 @@ mod tests {
             .collect::<Vec<_>>()
             .join(",");
         format!(
-            r#"{{"tag_name":"{tag}","draft":false,"prerelease":{prerelease},"html_url":"https://github.com/jdavies69/openfelt/releases/tag/{tag}","assets":[{assets}]}}"#
+            r#"{{"tag_name":"{tag}","draft":false,"prerelease":{prerelease},"html_url":"https://github.com/9ced176/openfelt/releases/tag/{tag}","assets":[{assets}]}}"#
         )
     }
 
@@ -689,9 +688,9 @@ mod tests {
         let checksum = format!("{name}.sha256");
         (
             name.clone(),
-            format!("https://github.com/jdavies69/openfelt/releases/download/v9.0.0/{name}"),
+            format!("https://github.com/9ced176/openfelt/releases/download/v9.0.0/{name}"),
             checksum.clone(),
-            format!("https://github.com/jdavies69/openfelt/releases/download/v9.0.0/{checksum}"),
+            format!("https://github.com/9ced176/openfelt/releases/download/v9.0.0/{checksum}"),
         )
     }
 
@@ -762,7 +761,7 @@ mod tests {
             false,
             &[(
                 &name,
-                "https://github.com/jdavies69/openfelt/releases/download/v9.0.0/x.tar.gz",
+                "https://github.com/9ced176/openfelt/releases/download/v9.0.0/x.tar.gz",
             )],
         );
         assert!(
@@ -777,7 +776,7 @@ mod tests {
                 (&name, "https://example.invalid/openfelt.tar.gz"),
                 (
                     &format!("{name}.sha256"),
-                    "https://github.com/jdavies69/openfelt/releases/download/v9.0.0/x.sha256",
+                    "https://github.com/9ced176/openfelt/releases/download/v9.0.0/x.sha256",
                 ),
             ],
         );

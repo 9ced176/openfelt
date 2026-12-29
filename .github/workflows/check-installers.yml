@@ -1,0 +1,40 @@
+name: Check published installers
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Expected OpenFelt version without the v prefix
+        required: true
+        type: string
+
+# Exercise the public README commands on fresh runners without repository access.
+permissions: {}
+
+jobs:
+  install:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-22.04, macos-15, windows-2022]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 5
+    env:
+      EXPECTED_VERSION: ${{ inputs.version }}
+    steps:
+      - name: Install and launch on macOS or Linux
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          curl --proto '=https' --tlsv1.2 -LsSf https://github.com/9ced176/openfelt/releases/latest/download/openfelt-installer.sh | sh
+          bin="$HOME/.local/bin/openfelt"
+          test "$("$bin" --version)" = "openfelt $EXPECTED_VERSION"
+          "$bin" --stats
+      - name: Install and launch on Windows
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: |
+          irm https://github.com/9ced176/openfelt/releases/latest/download/openfelt-installer.ps1 | iex
+          $bin = Join-Path $HOME '.local\bin\openfelt.exe'
+          if ((& $bin --version) -ne "openfelt $env:EXPECTED_VERSION") { throw "Unexpected OpenFelt version" }
+          & $bin --stats

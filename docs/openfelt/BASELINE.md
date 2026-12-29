@@ -1,7 +1,7 @@
 # Verified baseline — September 21, 2026
 
 OpenFelt derives from [ashxudev/terminal-poker](https://github.com/ashxudev/terminal-poker).
-The independent public repository is [jdavies69/openfelt](https://github.com/jdavies69/openfelt).
+The independent public repository is [9ced176/openfelt](https://github.com/9ced176/openfelt).
 Its initial main is exactly `2e6cfe7454476ecd292797bb1801e4a6b2f70fb2`, with upstream history and the original MIT copyright retained.
 No affiliation or endorsement is implied. `upstream` points to the author; `origin` points to OpenFelt.
 
