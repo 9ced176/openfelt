@@ -64,6 +64,20 @@ class Game:
         os.write(self.master, keys.encode())
         self.read()
 
+    def save_setting(self, key, expected):
+        self.send("\r")
+        # The app syncs a temporary file before replacing settings.json. A
+        # single terminal read may end before that first save or replacement.
+        path = self.root / "settings.json"
+        deadline = time.monotonic() + 3
+        while True:
+            value = json.loads(path.read_text()).get(key) if path.exists() else None
+            if type(value) is type(expected) and value == expected:
+                return
+            if self.process.poll() is not None or time.monotonic() >= deadline:
+                raise AssertionError(f"Expected saved {key}={expected!r}, got {value!r}")
+            self.read(0.02)
+
     def decisions(self):
         path = self.root / "decisions.jsonl"
         return [json.loads(line) for line in path.read_text().splitlines()] if path.exists() else []
@@ -154,9 +168,7 @@ with tempfile.TemporaryDirectory(prefix="openfelt-pty-") as root:
     g.send("?")
     g.send("?")
     g.send("\x1b[B" * 3)
-    g.send("\r")
-    saved = json.loads((g.root / "settings.json").read_text())
-    assert saved["solver_feedback"] is True, "help must preserve the selected setting and draft"
+    g.save_setting("solver_feedback", True)
     g.send("C")
     assert len(g.decisions()) == 1
     g.output = b""
@@ -169,9 +181,7 @@ with tempfile.TemporaryDirectory(prefix="openfelt-pty-") as root:
     g.send("\x1b[B" * 6)
     g.send("\x1b[D")
     g.send("\x1b[B" * 3)
-    g.send("\r")
-    saved = json.loads((g.root / "settings.json").read_text())
-    assert saved["solver_feedback"] is False, "solver preference must persist across restarts"
+    g.save_setting("solver_feedback", False)
     g.quit()
     print("PASS: selected-setting help preserves edits; solver On/Off persists across restarts")
 
@@ -184,8 +194,7 @@ with tempfile.TemporaryDirectory(prefix="openfelt-pty-") as root:
     g.send("\x1b")
     g.send("\x1b[C")
     g.send("\x1b[B" * 2)
-    g.send("\r")
-    assert json.loads((play_root / "settings.json").read_text())["practice_pace"] == "play"
+    g.save_setting("practice_pace", "play")
     g.send("f")
     deadline = time.monotonic() + 3
     while not (play_root / "completed-hands.jsonl").exists() and time.monotonic() < deadline:
@@ -243,8 +252,7 @@ with tempfile.TemporaryDirectory(prefix="openfelt-pty-") as root:
     g.send("s")
     g.send("\x1b[C" * 2)  # OpenAI -> Anthropic -> Local
     g.send("\x1b[B" * 9)
-    g.send("\r")
-    assert json.loads((cloud_root / "settings.json").read_text())["coaching"] == "local"
+    g.save_setting("coaching", "local")
     g.send("C")
     assert len(g.decisions()) == 2
     g.quit()
